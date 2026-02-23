@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/api/forge", "destination": "/api/forge" },
+    { "source": "/(.*)",      "destination": "/index.html" }
+  ]
+}

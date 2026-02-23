@@ -1,0 +1,2701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ICONFORGE MK-1</title>
+<!-- FIX 2: New font pairing — Fraunces (playful, high-x-height display) + IBM Plex Mono (functional, matching x-height) -->
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700;9..144,900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+
+/* ══════════════════════════════════════════
+   RESET & TOKENS
+══════════════════════════════════════════ */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  /* Shell palette */
+  --shell:        #DDD8CE;
+  --shell-edge:   #B8B2A6;
+  --shell-ridge:  #C8C2B6;
+  --shell-hi:     #EDEAE4;
+  --panel-bg:     #C8C2B6;
+  --panel-inset:  #B4AEA2;
+
+  /* Key surfaces */
+  --key-face:     #EDE8DF;
+  --key-face-hi:  #F8F4EE;
+  --key-side:     #9A9488;
+
+  /* Display */
+  --disp-bg:      #080E0A;
+  --disp-green:   #3DFF20;
+  --disp-green-dim: rgba(61,255,32,0.28);
+  --disp-scanline: rgba(0,0,0,0.18);
+
+  /* Ink — FIX 3: Strong contrast on cream */
+  --ink-900:      #1A1714;
+  --ink-600:      #4A4540;
+  --ink-400:      #7A7570;
+  --ink-200:      #B0ABA5;
+
+  /* Style key colors */
+  --k-outline:    #EDE8DF;
+  --k-solid:      #2B5EE8;
+  --k-duo:        #E8B820;
+  --k-sharp:      #E83222;
+  --k-round:      #18B84A;
+  --k-thin:       #8B2EE8;
+
+  /* CTA */
+  --cta:          #E83222;
+  --cta-deep:     #8C1810;
+  --cta-glow:     rgba(232,50,34,0.32);
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  background: #12100E;
+  /* FIX 6: More intricate background texture */
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% 100%, rgba(60,40,20,0.6) 0%, transparent 70%),
+    radial-gradient(ellipse 40% 40% at 20% 20%, rgba(40,30,20,0.4) 0%, transparent 60%),
+    repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(255,255,255,0.012) 3px, rgba(255,255,255,0.012) 4px),
+    repeating-linear-gradient(90deg, transparent, transparent 60px, rgba(255,255,255,0.006) 60px, rgba(255,255,255,0.006) 61px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 2rem;
+  font-family: 'IBM Plex Sans', sans-serif;
+}
+
+/* ══════════════════════════════════════════
+   FIX 7: MACHINE — isolated, no layout shift
+   All interactive children use transform only
+   Machine itself never changes size
+══════════════════════════════════════════ */
+.machine {
+  width: 1080px;
+  max-width: 100%;
+  min-height: 680px;
+  /* FIX 6: Much more intricate outer frame */
+  border-radius: 28px;
+  padding: 40px 32px 36px;
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 20px;
+  position: relative;
+  /* Layered shell: bright top edge, stepped sides, deep shadow */
+  background: var(--shell);
+  background-image:
+    radial-gradient(ellipse 70% 40% at 50% 0%, rgba(255,255,255,0.35) 0%, transparent 60%),
+    linear-gradient(175deg, var(--shell-hi) 0%, var(--shell) 40%, var(--panel-inset) 100%);
+  box-shadow:
+    /* top highlight */
+    0 1px 0 0 rgba(255,255,255,0.7),
+    /* outer border */
+    0 0 0 1.5px var(--shell-edge),
+    /* stepped side */
+    0 3px 0 2px var(--shell-ridge),
+    0 5px 0 3px var(--shell-edge),
+    /* deep base */
+    0 8px 0 4px #8A8478,
+    0 10px 0 5px rgba(0,0,0,0.35),
+    /* ambient */
+    0 20px 60px rgba(0,0,0,0.7),
+    0 4px 12px rgba(0,0,0,0.5),
+    /* inner top bevel */
+    inset 0 1px 0 rgba(255,255,255,0.55),
+    inset 0 2px 6px rgba(0,0,0,0.06);
+  /* FIX 7: no transform on machine, children handle their own movement */
+  transform: none !important;
+}
+
+/* ── Ventilation slots (decorative) ── */
+.machine::after {
+  content: '';
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 6px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(0,0,0,0.12) 0px, rgba(0,0,0,0.12) 6px,
+    transparent 6px, transparent 10px
+  );
+  border-radius: 3px;
+}
+
+/* ── Screws ── */
+.screw {
+  position: absolute;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 32%, #D0C8B8 0%, #8A8478 55%, #6A6458 100%);
+  box-shadow:
+    inset 0 1px 2px rgba(255,255,255,0.5),
+    inset 0 -1px 2px rgba(0,0,0,0.3),
+    0 1px 3px rgba(0,0,0,0.3);
+  z-index: 10;
+}
+/* Phillips head */
+.screw::before, .screw::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  background: rgba(0,0,0,0.22);
+  border-radius: 1px;
+}
+.screw::before { width: 7px; height: 1.5px; }
+.screw::after  { width: 1.5px; height: 7px; }
+.screw-tl { top: 14px; left: 14px; }
+.screw-tr { top: 14px; right: 14px; }
+.screw-bl { bottom: 14px; left: 14px; }
+.screw-br { bottom: 14px; right: 14px; }
+
+/* ── Brand plate ── */
+.brand-bar {
+  position: absolute;
+  top: 0; left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 20px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.18) 0%, transparent 100%);
+  border-radius: 0 0 12px 12px;
+}
+/* FIX 2: Fraunces display font — playful, bouncy serifs */
+.brand-name {
+  font-family: 'Fraunces', serif;
+  font-weight: 900;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: var(--ink-600);
+  font-optical-sizing: auto;
+}
+.brand-sub {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.22em;
+  color: var(--ink-400);
+  text-transform: uppercase;
+  font-weight: 400;
+}
+
+/* ══════════════════════════════════════════
+   LEFT — CONTROL PANEL
+══════════════════════════════════════════ */
+.control-panel {
+  background:
+    linear-gradient(175deg, var(--panel-bg) 0%, var(--panel-inset) 100%);
+  border-radius: 18px;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  box-shadow:
+    inset 0 2px 5px rgba(0,0,0,0.18),
+    inset 0 -1px 0 rgba(255,255,255,0.4),
+    0 1px 0 rgba(255,255,255,0.3);
+  position: relative;
+  /* FIX 6: Subtle inner panel texture */
+  background-image:
+    linear-gradient(175deg, rgba(255,255,255,0.12) 0%, transparent 50%),
+    repeating-linear-gradient(
+      45deg,
+      transparent, transparent 4px,
+      rgba(0,0,0,0.015) 4px, rgba(0,0,0,0.015) 5px
+    );
+}
+
+/* FIX 2: Section labels — IBM Plex Mono, tight, functional */
+.section-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 7.5px;
+  font-weight: 600;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(0,0,0,0.1);
+}
+
+/* ── TERMINAL INPUT ── */
+.terminal {
+  background: var(--disp-bg);
+  border-radius: 10px;
+  padding: 11px 13px 9px;
+  border: 1.5px solid rgba(0,0,0,0.5);
+  box-shadow:
+    inset 0 3px 10px rgba(0,0,0,0.6),
+    inset 0 1px 0 rgba(0,0,0,0.8),
+    0 1px 0 rgba(255,255,255,0.25),
+    /* FIX 6: subtle glow rim */
+    0 0 0 1px rgba(0,0,0,0.3);
+  position: relative;
+  overflow: hidden;
+}
+/* Scanlines */
+.terminal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 2px,
+    var(--disp-scanline) 2px, var(--disp-scanline) 4px
+  );
+  pointer-events: none;
+  z-index: 2;
+}
+.terminal textarea {
+  background: transparent;
+  border: none;
+  outline: none;
+  width: 100%;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 400;
+  /* FIX 3: Strong green on dark — excellent contrast */
+  color: var(--disp-green);
+  resize: none;
+  min-height: 56px;
+  caret-color: var(--disp-green);
+  line-height: 1.6;
+  position: relative;
+  z-index: 3;
+}
+.terminal textarea::placeholder { color: var(--disp-green-dim); }
+
+/* Quick chips */
+.chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 9px;
+}
+
+/* ══════════════════════════════════════════
+   FIX 7: KEYCAP — uses transform on inner body only
+   Outer .keycap wrapper NEVER changes size or position
+   This prevents any layout reflow on the shell
+══════════════════════════════════════════ */
+.keycap {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  display: inline-flex;
+  align-items: flex-start;
+  justify-content: center;
+  /* Reserve space for the travel depth */
+  padding-bottom: 6px;
+}
+
+/* The visible key face */
+.keycap-face {
+  background: var(--key-face);
+  background-image: linear-gradient(160deg, var(--key-face-hi) 0%, var(--key-face) 60%);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  position: relative;
+  /* FIX 7: transition only transform and box-shadow — no width/height changes */
+  transition: transform 0.06s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+              box-shadow 0.06s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  /* Full 3D stack */
+  box-shadow:
+    /* top specular */
+    0 0 0 1px rgba(0,0,0,0.14),
+    inset 0 1px 0 rgba(255,255,255,0.85),
+    inset 2px 0 0 rgba(255,255,255,0.25),
+    inset -1px 0 0 rgba(0,0,0,0.06),
+    inset 0 -2px 0 rgba(0,0,0,0.08),
+    /* physical depth */
+    0 5px 0 0 var(--key-side),
+    0 6px 0 1px rgba(0,0,0,0.22),
+    /* ambient lift */
+    0 8px 16px rgba(0,0,0,0.18);
+}
+
+/* FIX 1: SUBTLE press — just 4px travel, no bounce, clean settle */
+.keycap:active .keycap-face {
+  transform: translateY(4px);
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.14),
+    inset 0 1px 0 rgba(255,255,255,0.55),
+    inset 0 3px 5px rgba(0,0,0,0.14),
+    0 1px 0 0 var(--key-side),
+    0 2px 0 1px rgba(0,0,0,0.2);
+  transition-duration: 0.04s;
+}
+
+/* FIX 1: After release — quick spring back, no overshoot bouncing */
+@keyframes key-release {
+  0%   { transform: translateY(4px); }
+  60%  { transform: translateY(-1px); }
+  80%  { transform: translateY(0.5px); }
+  100% { transform: translateY(0); }
+}
+.keycap.releasing .keycap-face {
+  animation: key-release 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* ── Chip keys ── */
+.keycap.chip .keycap-face {
+  padding: 0 9px;
+  height: 26px;
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+  /* FIX 3: dark text on cream — strong contrast */
+  color: var(--ink-900);
+  border-radius: 6px;
+}
+.keycap.chip:active .keycap-face { transform: translateY(4px); }
+
+/* ── STYLE SELECTOR KEYS ── */
+.style-grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 6px;
+}
+
+.keycap.style-key {
+  width: 100%;
+}
+.keycap.style-key .keycap-face {
+  width: 100%;
+  height: 68px;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: 10px;
+}
+
+/* FIX 2 + FIX 3: Style key label typography — readable, contrasted */
+.key-icon-wrap {
+  font-size: 22px;
+  line-height: 1;
+  display: block;
+}
+.key-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  font-size: 8px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  display: block;
+}
+
+/* Default (outline) key */
+.keycap.style-key.k-outline .keycap-face {
+  color: var(--ink-900);
+}
+.keycap.style-key.k-outline.sel .keycap-face {
+  background: var(--ink-900);
+  background-image: linear-gradient(160deg, #2A2420 0%, #1A1410 100%);
+  color: #EDE8DF;
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.5),
+    inset 0 1px 0 rgba(255,255,255,0.08),
+    inset 0 2px 5px rgba(0,0,0,0.25),
+    0 5px 0 0 #0A0A08,
+    0 6px 0 1px rgba(0,0,0,0.3),
+    0 8px 16px rgba(0,0,0,0.2);
+  /* NO transform — selected is visual only, not physically pressed */
+}
+
+/* Solid / Blue */
+.keycap.style-key.k-solid .keycap-face {
+  background: linear-gradient(160deg, #4A7EF8 0%, #1A4EC8 100%);
+  color: white;
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.2),
+    inset 0 1px 0 rgba(180,210,255,0.6),
+    inset 0 -2px 0 rgba(0,0,0,0.18),
+    0 5px 0 0 #0E2E88,
+    0 6px 0 1px rgba(0,0,0,0.28),
+    0 0 20px rgba(74,126,248,0.25);
+}
+.keycap.style-key.k-solid.sel .keycap-face {
+  filter: brightness(0.82);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.2), inset 0 2px 5px rgba(0,0,0,0.25), 0 5px 0 0 #0E2E88, 0 6px 0 1px rgba(0,0,0,0.28), 0 0 24px rgba(74,126,248,0.4);
+}
+
+/* Duotone / Yellow */
+.keycap.style-key.k-duo .keycap-face {
+  background: linear-gradient(160deg, #F8D038 0%, #C89010 100%);
+  color: #1A1208;
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.2),
+    inset 0 1px 0 rgba(255,245,180,0.7),
+    inset 0 -2px 0 rgba(0,0,0,0.12),
+    0 5px 0 0 #806008,
+    0 6px 0 1px rgba(0,0,0,0.28),
+    0 0 20px rgba(248,208,56,0.2);
+}
+.keycap.style-key.k-duo.sel .keycap-face {
+  filter: brightness(0.82);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.2), inset 0 2px 5px rgba(0,0,0,0.18), 0 5px 0 0 #806008, 0 6px 0 1px rgba(0,0,0,0.28), 0 0 24px rgba(248,208,56,0.4);
+}
+
+/* Sharp / Red */
+.keycap.style-key.k-sharp .keycap-face {
+  background: linear-gradient(160deg, #F04838 0%, #B81808 100%);
+  color: white;
+  border-radius: 4px; /* sharp corners for "sharp" style */
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.2),
+    inset 0 1px 0 rgba(255,180,170,0.55),
+    inset 0 -2px 0 rgba(0,0,0,0.18),
+    0 5px 0 0 #780808,
+    0 6px 0 1px rgba(0,0,0,0.28),
+    0 0 20px rgba(232,50,34,0.25);
+}
+.keycap.style-key.k-sharp.sel .keycap-face {
+  filter: brightness(0.82);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.2), inset 0 2px 5px rgba(0,0,0,0.25), 0 5px 0 0 #780808, 0 6px 0 1px rgba(0,0,0,0.28), 0 0 24px rgba(232,50,34,0.4);
+}
+
+/* Rounded / Green */
+.keycap.style-key.k-round .keycap-face {
+  background: linear-gradient(160deg, #30D868 0%, #108838 100%);
+  color: white;
+  border-radius: 16px; /* extra round for "rounded" style */
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.2),
+    inset 0 1px 0 rgba(180,255,200,0.5),
+    inset 0 -2px 0 rgba(0,0,0,0.16),
+    0 5px 0 0 #086828,
+    0 6px 0 1px rgba(0,0,0,0.28),
+    0 0 20px rgba(22,184,74,0.22);
+}
+.keycap.style-key.k-round.sel .keycap-face {
+  filter: brightness(0.82);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.2), inset 0 2px 5px rgba(0,0,0,0.22), 0 5px 0 0 #086828, 0 6px 0 1px rgba(0,0,0,0.28), 0 0 24px rgba(22,184,74,0.4);
+}
+
+/* Thin / Purple */
+.keycap.style-key.k-thin .keycap-face {
+  background: linear-gradient(160deg, #B858F8 0%, #6818C8 100%);
+  color: white;
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.2),
+    inset 0 1px 0 rgba(220,180,255,0.5),
+    inset 0 -2px 0 rgba(0,0,0,0.18),
+    0 5px 0 0 #420888,
+    0 6px 0 1px rgba(0,0,0,0.28),
+    0 0 20px rgba(139,46,232,0.22);
+}
+.keycap.style-key.k-thin.sel .keycap-face {
+  filter: brightness(0.82);
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.2), inset 0 2px 5px rgba(0,0,0,0.25), 0 5px 0 0 #420888, 0 6px 0 1px rgba(0,0,0,0.28), 0 0 24px rgba(139,46,232,0.4);
+}
+
+/* ── QUANTITY STRIP ── */
+.qty-strip { display: flex; gap: 5px; }
+.keycap.qty .keycap-face {
+  width: 44px; height: 36px;
+  font-size: 14px; font-weight: 600;
+  color: var(--ink-900);
+}
+.keycap.qty.sel .keycap-face {
+  background: var(--ink-900);
+  background-image: linear-gradient(160deg, #2A2420 0%, #1A1410 100%);
+  color: #EDE8DF;
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.5),
+    inset 0 1px 0 rgba(255,255,255,0.08),
+    inset 0 3px 6px rgba(0,0,0,0.3),
+    0 1px 0 0 #0A0A08,
+    0 2px 0 1px rgba(0,0,0,0.3);
+  transform: translateY(4px);
+}
+
+/* ── KNOB / DIAL ── */
+.knob-row { display: flex; gap: 14px; align-items: flex-start; }
+.knob-wrap { display: flex; flex-direction: column; align-items: center; gap: 0; }
+
+/* The outer dial plate — sits on the panel, shows arc labels */
+.dial-plate {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+}
+
+/* Arc label marks rendered by JS into this SVG */
+.dial-arc-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* The physical knob sits centered inside the dial plate */
+.knob-body {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 54px; height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 26%, #6A6258 0%, #1C1814 65%);
+  box-shadow:
+    0 0 0 3px #1C1814,
+    0 0 0 5px #5A5248,
+    0 0 0 6.5px #3A3228,
+    0 0 0 8px rgba(0,0,0,0.35),
+    0 6px 20px rgba(0,0,0,0.7),
+    inset 0 2px 0 rgba(255,255,255,0.09),
+    inset 0 -1px 0 rgba(0,0,0,0.55);
+  cursor: grab;
+  touch-action: none;
+  /* knurling texture */
+  background-image:
+    radial-gradient(circle at 36% 26%, #6A6258 0%, #1C1814 65%),
+    repeating-conic-gradient(rgba(255,255,255,0.04) 0deg 3deg, transparent 3deg 11deg);
+}
+.knob-body:active { cursor: grabbing; }
+
+/* Physical triangular pointer — machined notch on top of knob */
+.knob-pointer {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  margin-left: -5px;
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-bottom: 10px solid #E8E0D0;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.6));
+  transform-origin: 5px calc(27px - 6px);
+  transition: transform 0.12s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* Click flash ring */
+@keyframes knob-flash {
+  0%   { box-shadow: 0 0 0 3px #1C1814, 0 0 0 5px #5A5248, 0 0 0 6.5px #3A3228, 0 0 0 8px rgba(0,0,0,0.35), 0 6px 20px rgba(0,0,0,0.7), 0 0 0 12px rgba(61,255,32,0.25); }
+  100% { box-shadow: 0 0 0 3px #1C1814, 0 0 0 5px #5A5248, 0 0 0 6.5px #3A3228, 0 0 0 8px rgba(0,0,0,0.35), 0 6px 20px rgba(0,0,0,0.7); }
+}
+.knob-body.flash { animation: knob-flash 0.28s ease-out forwards; }
+
+.knob-readout {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--ink-600);
+  letter-spacing: 0.04em;
+  margin-top: 4px;
+}
+.knob-caption {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 7px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-400);
+  margin-top: 1px;
+}
+
+/* ── FIX 4: PRIMARY CTA BUTTON ── */
+/* It must LOOK like the most important thing on the panel */
+.cta-section { margin-top: auto; }
+
+.keycap.cta {
+  width: 100%;
+  padding-bottom: 7px;
+}
+
+.keycap.cta .keycap-face {
+  width: 100%;
+  height: 64px;
+  border-radius: 12px;
+  flex-direction: column;
+  gap: 2px;
+  /* Vivid red with gradient — unmistakably primary */
+  background: linear-gradient(160deg, #F04838 0%, #C01C0C 100%);
+  color: white;
+  box-shadow:
+    /* specular rim */
+    0 0 0 1px rgba(0,0,0,0.25),
+    inset 0 1px 0 rgba(255,190,180,0.55),
+    inset 2px 0 0 rgba(255,150,140,0.2),
+    inset -2px 0 0 rgba(0,0,0,0.1),
+    inset 0 -3px 0 rgba(0,0,0,0.22),
+    /* physical depth — taller than other keys */
+    0 6px 0 0 var(--cta-deep),
+    0 7px 0 1px rgba(0,0,0,0.35),
+    /* warm glow below */
+    0 10px 28px var(--cta-glow),
+    0 4px 8px rgba(0,0,0,0.3);
+}
+
+/* FIX 4: CTA label hierarchy */
+.cta-label-main {
+  font-family: 'Fraunces', serif;
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  display: block;
+  font-optical-sizing: auto;
+}
+.cta-label-sub {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  display: block;
+}
+
+.keycap.cta:active .keycap-face {
+  transform: translateY(6px);
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.25),
+    inset 0 1px 0 rgba(255,190,180,0.3),
+    inset 0 4px 8px rgba(0,0,0,0.28),
+    0 1px 0 0 var(--cta-deep),
+    0 2px 0 1px rgba(0,0,0,0.3),
+    0 0 40px var(--cta-glow);
+  transition-duration: 0.04s;
+}
+.keycap.cta.releasing .keycap-face {
+  animation: key-release 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* Loading state */
+.keycap.cta.loading .keycap-face {
+  background: linear-gradient(160deg, #7A7268, #5A5048);
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.2),
+    inset 0 3px 6px rgba(0,0,0,0.2),
+    0 3px 0 0 #3A3028,
+    0 4px 0 1px rgba(0,0,0,0.25);
+  transform: translateY(3px);
+}
+
+.loading-dots { display: inline-flex; gap: 4px; align-items: center; }
+.loading-dots span {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: rgba(255,255,255,0.7);
+  animation: dot-pulse 1.1s ease-in-out infinite;
+}
+.loading-dots span:nth-child(2) { animation-delay: 0.18s; }
+.loading-dots span:nth-child(3) { animation-delay: 0.36s; }
+@keyframes dot-pulse {
+  0%,80%,100% { transform: scale(0.65); opacity: 0.4; }
+  40%          { transform: scale(1.1); opacity: 1; }
+}
+
+/* ══════════════════════════════════════════
+   RIGHT — DISPLAY PANEL
+══════════════════════════════════════════ */
+.display-panel {
+  background: var(--disp-bg);
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,0.04),
+    inset 0 2px 12px rgba(0,0,0,0.5),
+    0 1px 0 rgba(255,255,255,0.12);
+}
+/* CRT scanlines on display */
+.display-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 2px,
+    rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px
+  );
+  pointer-events: none;
+  z-index: 5;
+  border-radius: 18px;
+}
+
+/* ── Display Topbar ── */
+.disp-topbar {
+  padding: 10px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+/* FIX 2: Display uses Fraunces for heading contrast */
+.disp-title {
+  font-family: 'Fraunces', serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--disp-green);
+  letter-spacing: 0.02em;
+  font-optical-sizing: auto;
+}
+.disp-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.status-led {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--disp-green);
+  box-shadow: 0 0 8px var(--disp-green), 0 0 16px rgba(61,255,32,0.4);
+  animation: led-pulse 2.5s ease infinite;
+}
+@keyframes led-pulse { 50% { opacity: 0.35; box-shadow: none; } }
+.status-text {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  color: rgba(61,255,32,0.5);
+  text-transform: uppercase;
+}
+
+/* ── Toolbar ── */
+.disp-toolbar {
+  padding: 8px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 12px;
+}
+.count-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: rgba(255,255,255,0.22);
+  letter-spacing: 0.1em;
+}
+.count-label em {
+  color: var(--disp-green);
+  font-style: normal;
+  font-weight: 600;
+}
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* Background preview toggles */
+.bg-pills {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  background: rgba(255,255,255,0.04);
+  padding: 3px;
+  border-radius: 8px;
+}
+.bg-pill {
+  width: 18px; height: 18px;
+  border-radius: 5px;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: border-color 0.15s;
+}
+.bg-pill.active { border-color: var(--disp-green); box-shadow: 0 0 6px rgba(61,255,32,0.5); }
+.bg-pill-dark  { background: #1a1a2e; }
+.bg-pill-light { background: #F0EBE3; }
+.bg-pill-color { background: conic-gradient(#E83222,#2B5EE8,#18B84A,#E8B820,#8B2EE8,#E83222); }
+
+/* Digital action buttons */
+.digi-btn {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 7px;
+  padding: 5px 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.38);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.digi-btn:hover {
+  background: rgba(61,255,32,0.08);
+  border-color: rgba(61,255,32,0.3);
+  color: var(--disp-green);
+}
+
+/* ── Icon Canvas ── */
+.icon-canvas {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  position: relative;
+}
+.icon-canvas::-webkit-scrollbar { width: 4px; }
+.icon-canvas::-webkit-scrollbar-thumb { background: rgba(61,255,32,0.15); border-radius: 2px; }
+
+/* Empty state */
+.empty-state {
+  height: 100%;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.empty-ghost-grid {
+  display: grid;
+  grid-template-columns: repeat(5,1fr);
+  gap: 10px;
+  opacity: 0.07;
+  margin-bottom: 6px;
+}
+.ghost-cell {
+  width: 52px; height: 52px;
+  border: 1px solid var(--disp-green);
+  border-radius: 8px;
+}
+/* FIX 2: Fraunces for display heading */
+.empty-heading {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: 22px;
+  color: rgba(255,255,255,0.12);
+  letter-spacing: 0.02em;
+}
+.empty-body {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: rgba(255,255,255,0.16);
+  text-align: center;
+  line-height: 1.9;
+  text-transform: uppercase;
+}
+
+/* Icon grid */
+.icons-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 10px;
+}
+
+/* ── Icon tile ── */
+.icon-tile {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 12px;
+  padding: 18px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s, transform 0.18s, box-shadow 0.18s;
+  position: relative;
+  animation: tile-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes tile-in {
+  from { opacity: 0; transform: scale(0.8); }
+  to   { opacity: 1; transform: scale(1); }
+}
+.icon-tile:hover {
+  background: rgba(61,255,32,0.06);
+  border-color: rgba(61,255,32,0.28);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 28px rgba(0,0,0,0.35), 0 0 20px rgba(61,255,32,0.06);
+}
+.icon-tile svg { width: 44px; height: 44px; }
+.icon-tile:hover svg {
+  filter: drop-shadow(0 0 6px rgba(61,255,32,0.45));
+}
+.tile-style-tag {
+  position: absolute;
+  top: 6px; right: 6px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 6px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  border: 1px solid;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.tag-outline { color: rgba(61,255,32,0.55); border-color: rgba(61,255,32,0.25); }
+.tag-solid   { color: rgba(74,126,248,0.7); border-color: rgba(74,126,248,0.3); }
+.tag-duotone { color: rgba(248,208,56,0.7); border-color: rgba(248,208,56,0.3); }
+.tag-sharp   { color: rgba(240,72,56,0.7);  border-color: rgba(240,72,56,0.3); }
+.tag-rounded { color: rgba(48,216,104,0.7); border-color: rgba(48,216,104,0.3); }
+.tag-thin    { color: rgba(184,88,248,0.7); border-color: rgba(184,88,248,0.3); }
+
+.tile-name {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 7px;
+  color: rgba(255,255,255,0.22);
+  text-align: center;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+/* FIX 5: INTUITIVE COPY — bottom bar that slides up, not invisible overlay */
+.tile-copy-bar {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 0;
+  overflow: hidden;
+  background: var(--disp-green);
+  border-radius: 0 0 11px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: height 0.18s cubic-bezier(0.34, 1.2, 0.64, 1);
+  cursor: pointer;
+}
+.icon-tile:hover .tile-copy-bar { height: 28px; }
+
+.tile-copy-bar span {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #080E0A;
+  white-space: nowrap;
+}
+
+/* Copied flash state on tile */
+.icon-tile.copied {
+  border-color: var(--disp-green);
+  background: rgba(61,255,32,0.08);
+}
+.icon-tile.copied .tile-copy-bar {
+  height: 28px;
+  background: rgba(61,255,32,0.6);
+}
+
+/* ── History strip ── */
+.history-bar {
+  padding: 8px 18px;
+  border-top: 1px solid rgba(255,255,255,0.04);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+.history-bar::-webkit-scrollbar { height: 2px; }
+.history-label-sm {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 7px;
+  letter-spacing: 0.2em;
+  color: rgba(255,255,255,0.18);
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-transform: uppercase;
+}
+.history-chip {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  padding: 3px 9px;
+  border-radius: 5px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.07);
+  color: rgba(255,255,255,0.28);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.14s;
+  white-space: nowrap;
+}
+.history-chip:hover {
+  background: rgba(61,255,32,0.07);
+  border-color: rgba(61,255,32,0.22);
+  color: rgba(61,255,32,0.7);
+}
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.72);
+  backdrop-filter: blur(10px);
+  z-index: 500;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: #10140F;
+  border: 1px solid rgba(61,255,32,0.18);
+  border-radius: 18px;
+  padding: 28px;
+  width: 380px;
+  box-shadow: 0 0 80px rgba(61,255,32,0.06), 0 24px 64px rgba(0,0,0,0.6);
+}
+.modal-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.modal-bg {
+  width: 100px; height: 100px;
+  border-radius: 16px;
+  background: rgba(61,255,32,0.05);
+  border: 1px solid rgba(61,255,32,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-bg svg { width: 56px; height: 56px; }
+.modal-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 700;
+  font-size: 18px;
+  color: white;
+  font-optical-sizing: auto;
+}
+.modal-meta {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  color: rgba(255,255,255,0.3);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.modal-code {
+  background: rgba(0,0,0,0.5);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 8px;
+  padding: 12px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8.5px;
+  color: rgba(61,255,32,0.65);
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 130px;
+  overflow-y: auto;
+  margin-bottom: 16px;
+  line-height: 1.6;
+}
+.modal-actions { display: flex; gap: 8px; }
+.modal-btn {
+  flex: 1; padding: 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.04);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.38);
+  cursor: pointer;
+  transition: all 0.14s;
+}
+.modal-btn:hover { border-color: rgba(255,255,255,0.2); color: white; }
+.modal-btn.primary {
+  background: var(--disp-green);
+  border-color: var(--disp-green);
+  color: #080E0A;
+  font-weight: 600;
+}
+.modal-btn.primary:hover { background: #65FF48; }
+
+/* ══════════════════════════════════════════
+   DUSTER BUTTON
+══════════════════════════════════════════ */
+.duster-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px 6px 10px;
+  /* Cream physical button — stands out clearly on dark toolbar */
+  background: linear-gradient(160deg, #EDE8DF 0%, #D8D2C8 100%);
+  border: 1px solid #B8B2A6;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #4A4540;
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.12),
+    0 3px 0 0 #9A9488,
+    0 4px 0 1px rgba(0,0,0,0.18),
+    inset 0 1px 0 rgba(255,255,255,0.8),
+    0 4px 10px rgba(0,0,0,0.2);
+  transition: filter 0.12s, transform 0.06s, box-shadow 0.06s;
+}
+.duster-btn:hover {
+  filter: brightness(1.05);
+  color: #1A1714;
+}
+.duster-btn:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,0.12),
+    0 1px 0 0 #9A9488,
+    inset 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.duster-icon { display: flex; align-items: center; line-height: 0; }
+.duster-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+/* Shake animation when dusting */
+@keyframes duster-shake {
+  0%   { transform: rotate(0deg) translateX(0); }
+  15%  { transform: rotate(-8deg) translateX(-3px); }
+  30%  { transform: rotate(6deg)  translateX(2px); }
+  45%  { transform: rotate(-5deg) translateX(-2px); }
+  60%  { transform: rotate(4deg)  translateX(1px); }
+  80%  { transform: rotate(-2deg) translateX(-1px); }
+  100% { transform: rotate(0deg) translateX(0); }
+}
+.duster-btn.dusting .duster-icon {
+  animation: duster-shake 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+/* ══════════════════════════════════════════
+   CANVAS SWEEP OVERLAY
+══════════════════════════════════════════ */
+.sweep-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  overflow: hidden;
+  border-radius: 18px;
+  opacity: 0;
+}
+.sweep-overlay.active { opacity: 1; }
+
+/* The duster arm sweeps across */
+.sweep-arm {
+  position: absolute;
+  top: -10px;
+  left: -40px;
+  transform: translateX(0);
+  opacity: 0;
+  filter: drop-shadow(2px 4px 8px rgba(0,0,0,0.4));
+}
+
+@keyframes sweep-across {
+  0%   { transform: translateX(-40px) rotate(-5deg); opacity: 0; }
+  8%   { opacity: 1; }
+  50%  { transform: translateX(calc(100vw * 0.7)) rotate(3deg); opacity: 1; }
+  85%  { opacity: 0.6; }
+  100% { transform: translateX(calc(100vw * 0.9)) rotate(-2deg); opacity: 0; }
+}
+.sweep-overlay.active .sweep-arm {
+  animation: sweep-across 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Smear gradient that follows the arm */
+.sweep-overlay::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%; width: 60%; height: 100%;
+  background: linear-gradient(90deg, transparent 0%, rgba(200,192,182,0.06) 40%, rgba(200,192,182,0.12) 60%, transparent 100%);
+  animation: none;
+}
+.sweep-overlay.active::after {
+  animation: smear-across 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes smear-across {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(280%); }
+}
+
+/* Dust particles */
+.dust-field { position: absolute; inset: 0; pointer-events: none; }
+.dust-particle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(220,215,205,0.5);
+  animation: dust-float linear forwards;
+}
+@keyframes dust-float {
+  0%   { opacity: 0.8; transform: translate(0,0) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
+}
+
+/* ══════════════════════════════════════════
+   ICON SET EXPORT PANEL
+══════════════════════════════════════════ */
+.iconset-panel {
+  border-top: 1px solid rgba(61,255,32,0.12);
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: rgba(61,255,32,0.04);
+  flex-shrink: 0;
+  animation: panel-slide-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes panel-slide-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.iconset-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Mini thumbnail strip of all icons */
+.iconset-preview {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+.iconset-thumb {
+  width: 22px; height: 22px;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(61,255,32,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.iconset-thumb svg { width: 14px; height: 14px; }
+.iconset-thumb-overflow {
+  width: 22px; height: 22px;
+  border-radius: 4px;
+  background: rgba(61,255,32,0.08);
+  border: 1px solid rgba(61,255,32,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 7px;
+  color: rgba(61,255,32,0.7);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.iconset-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.iconset-count {
+  font-family: 'Fraunces', serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--disp-green);
+  line-height: 1;
+}
+.iconset-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 7.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.3);
+}
+
+.iconset-actions {
+  display: flex;
+  gap: 6px;
+}
+.iconset-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 13px;
+  border-radius: 8px;
+  border: 1px solid;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.iconset-btn-svg {
+  background: var(--disp-green);
+  border-color: var(--disp-green);
+  color: #080E0A;
+}
+.iconset-btn-svg:hover { background: #65FF48; border-color: #65FF48; }
+
+.iconset-btn-zip {
+  background: rgba(61,255,32,0.08);
+  border-color: rgba(61,255,32,0.3);
+  color: rgba(61,255,32,0.85);
+}
+.iconset-btn-zip:hover {
+  background: rgba(61,255,32,0.16);
+  border-color: rgba(61,255,32,0.55);
+  color: var(--disp-green);
+}
+
+/* Icon canvas needs position relative for sweep overlay */
+.display-panel { position: relative; }
+
+/* ══════════════════════════════════════════
+   RECEIPT SLOT + PAPER
+══════════════════════════════════════════ */
+.receipt-slot-wrap {
+  position: relative;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* The metal output slot opening */
+.receipt-slot {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.slot-opening {
+  width: calc(100% - 8px);
+  height: 10px;
+  background: linear-gradient(180deg, #0A0806 0%, #2A2420 40%, #1A1410 100%);
+  border-radius: 3px 3px 0 0;
+  border: 1px solid rgba(0,0,0,0.6);
+  border-bottom: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: 0 12px;
+  box-shadow:
+    inset 0 2px 4px rgba(0,0,0,0.8),
+    0 -1px 0 rgba(255,255,255,0.15);
+}
+.slot-rib {
+  width: 1px;
+  height: 5px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 1px;
+}
+.slot-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 6px;
+  letter-spacing: 0.3em;
+  color: var(--ink-400);
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+/* The paper receipt — position:fixed, anchored to slot via JS
+   NEVER in document flow. Machine NEVER changes size. */
+.receipt-paper {
+  position: fixed;
+  z-index: 200;
+  /* top/left/width set dynamically by showReceipt() via getBoundingClientRect */
+  top: 0; left: 0;
+  width: 260px;
+  transform-origin: top center;
+  transform: scaleY(0);
+  opacity: 0;
+  pointer-events: none;
+  background: #FAFAF7;
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 18px, rgba(0,0,0,0.018) 18px, rgba(0,0,0,0.018) 19px);
+  border: 1px solid #D8D4CC;
+  border-top: none;
+  border-radius: 0 0 10px 10px;
+  overflow: hidden;
+  box-shadow: 2px 0 8px rgba(0,0,0,0.15), -2px 0 8px rgba(0,0,0,0.15), 0 16px 48px rgba(0,0,0,0.3);
+}
+
+@keyframes paper-feed {
+  0%   { transform: scaleY(0); opacity: 0; }
+  8%   { opacity: 1; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+@keyframes paper-pop {
+  0%   { transform: scaleY(1) translateY(0) scale(1); border-radius: 0 0 10px 10px; }
+  100% { transform: scaleY(1) translateY(18px) scale(1.04); border-radius: 12px;
+         box-shadow: 0 0 0 1px rgba(0,0,0,0.06), 0 12px 40px rgba(0,0,0,0.28), 0 40px 80px rgba(0,0,0,0.2); }
+}
+@keyframes paper-dismiss {
+  0%   { transform: scaleY(1) translateY(18px) scale(1.04); opacity: 1; }
+  100% { transform: scaleY(0) translateY(0); opacity: 0; }
+}
+
+.receipt-paper.feeding {
+  pointer-events: none;
+  animation: paper-feed 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.receipt-paper.popped {
+  opacity: 1;
+  pointer-events: all;
+  animation: paper-pop 0.32s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+}
+.receipt-paper.dismissed {
+  pointer-events: none;
+  animation: paper-dismiss 0.26s cubic-bezier(0.55, 0, 1, 0.45) forwards;
+}
+
+/* Receipt inner content — scrollable if tall */
+.receipt-inner {
+  padding: 14px 16px 10px;
+  max-height: 80vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.receipt-inner::-webkit-scrollbar { width: 3px; }
+.receipt-inner::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 2px; }
+
+/* Dim backdrop behind popped receipt */
+.receipt-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  backdrop-filter: blur(4px);
+  z-index: 199;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+.receipt-backdrop.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* Tear-off perforated edge */
+.receipt-tear {
+  height: 8px;
+  background-image: radial-gradient(circle, #FAFAF7 40%, transparent 40%);
+  background-size: 10px 10px;
+  background-repeat: repeat-x;
+  margin: 0 -16px;
+}
+.receipt-tear-top {
+  background-position: 0 -5px;
+  margin-top: -14px;
+  margin-bottom: 10px;
+  border-top: 1px dashed rgba(0,0,0,0.12);
+}
+.receipt-tear-bottom {
+  background-position: 0 5px;
+  margin-top: 10px;
+  margin-bottom: -10px;
+  border-bottom: 1px dashed rgba(0,0,0,0.12);
+}
+
+/* Receipt typography — thermal printer aesthetic */
+.receipt-logo {
+  font-family: 'Fraunces', serif;
+  font-weight: 900;
+  font-size: 18px;
+  color: #1A1410;
+  text-align: center;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+.receipt-tagline {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 7px;
+  letter-spacing: 0.3em;
+  color: #7A7570;
+  text-align: center;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+.receipt-divider {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8px;
+  color: rgba(0,0,0,0.2);
+  text-align: center;
+  letter-spacing: 0.05em;
+  margin: 8px 0;
+  line-height: 1;
+}
+.receipt-header { margin-bottom: 2px; }
+
+.receipt-body { }
+.receipt-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.receipt-key {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 7.5px;
+  color: #9A9590;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+.receipt-val {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 7.5px;
+  color: #2A2420;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: right;
+  text-transform: uppercase;
+}
+.receipt-total .receipt-key { font-size: 8.5px; color: #2A2420; font-weight: 600; }
+.receipt-total .receipt-val { font-size: 11px; color: #1A1410; font-weight: 700; }
+
+/* Mini icon thumbnails on receipt */
+.receipt-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  padding: 6px 0;
+}
+.receipt-icon-thumb {
+  width: 20px; height: 20px;
+  border: 1px solid rgba(0,0,0,0.1);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0,0,0,0.02);
+}
+.receipt-icon-thumb svg { width: 13px; height: 13px; }
+.receipt-icon-more {
+  width: 20px; height: 20px;
+  border: 1px dashed rgba(0,0,0,0.15);
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 6px;
+  color: #9A9590;
+}
+
+/* CTA buttons on receipt */
+.receipt-ctas {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 10px 0 8px;
+}
+.receipt-cta {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.14s;
+  border: none;
+}
+.receipt-cta-primary {
+  background: #1A1410;
+  color: #F0E8D8;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+.receipt-cta-primary:hover { background: #2A2420; }
+.receipt-cta-ghost {
+  background: transparent;
+  color: #4A4540;
+  border: 1.5px solid rgba(0,0,0,0.15);
+}
+.receipt-cta-ghost:hover {
+  background: rgba(0,0,0,0.04);
+  border-color: rgba(0,0,0,0.25);
+}
+
+/* Signature line */
+.receipt-sig {
+  margin: 6px 0 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+.receipt-sig-line {
+  width: 80px;
+  height: 1px;
+  background: rgba(0,0,0,0.25);
+  position: relative;
+}
+.receipt-sig-label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 6px;
+  color: rgba(0,0,0,0.3);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* Barcode */
+.receipt-barcode { text-align: center; }
+.barcode-bars {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 24px;
+  margin: 0 auto 4px;
+  width: 120px;
+}
+.barcode-bar {
+  background: #1A1410;
+  border-radius: 0.5px;
+  flex-shrink: 0;
+}
+.receipt-footer {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 6px;
+  letter-spacing: 0.22em;
+  color: rgba(0,0,0,0.3);
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  bottom: 28px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  opacity: 0;
+  background: var(--disp-green);
+  color: #080E0A;
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  padding: 10px 22px;
+  border-radius: 8px;
+  box-shadow: 0 0 40px rgba(61,255,32,0.4), 0 8px 24px rgba(0,0,0,0.4);
+  pointer-events: none;
+  transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 999;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+</style>
+</head>
+<body>
+
+
+<div class="machine" id="machine">
+  <div class="screw screw-tl"></div><div class="screw screw-tr"></div>
+  <div class="screw screw-bl"></div><div class="screw screw-br"></div>
+  <div class="brand-bar">
+    <span class="brand-name">IconForge</span>
+    <span class="brand-sub">MK-1 Series · Custom Icon Machine</span>
+  </div>
+
+  <!-- ════ LEFT COLUMN ════ -->
+  <div class="control-panel">
+
+    <div>
+      <div class="section-label">Describe</div>
+      <div class="terminal">
+        <textarea id="conceptInput" rows="3" placeholder="settings gear&#10;heart with pulse line&#10;folder with lock..."></textarea>
+      </div>
+      <div class="chips-row">
+        <div class="keycap chip" onclick="setChip('settings')"><div class="keycap-face">settings</div></div>
+        <div class="keycap chip" onclick="setChip('home')"><div class="keycap-face">home</div></div>
+        <div class="keycap chip" onclick="setChip('search')"><div class="keycap-face">search</div></div>
+        <div class="keycap chip" onclick="setChip('profile')"><div class="keycap-face">profile</div></div>
+        <div class="keycap chip" onclick="setChip('bell notification')"><div class="keycap-face">notify</div></div>
+        <div class="keycap chip" onclick="setChip('heart')"><div class="keycap-face">heart</div></div>
+        <div class="keycap chip" onclick="setChip('bolt')"><div class="keycap-face">bolt</div></div>
+        <div class="keycap chip" onclick="setChip('lock')"><div class="keycap-face">lock</div></div>
+        <div class="keycap chip" onclick="setChip('chart')"><div class="keycap-face">chart</div></div>
+        <div class="keycap chip" onclick="setChip('star')"><div class="keycap-face">star</div></div>
+        <div class="keycap chip" onclick="setChip('folder')"><div class="keycap-face">folder</div></div>
+        <div class="keycap chip" onclick="setChip('send')"><div class="keycap-face">send</div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Style</div>
+      <div class="style-grid">
+        <div class="keycap style-key k-outline sel" data-style="outline" onclick="pickStyle(this)">
+          <div class="keycap-face">
+            <span class="key-icon-wrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/></svg></span>
+            <span class="key-label">Outline</span>
+          </div>
+        </div>
+        <div class="keycap style-key k-solid" data-style="solid" onclick="pickStyle(this)">
+          <div class="keycap-face">
+            <span class="key-icon-wrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><rect x="9" y="12" width="6" height="9" fill="rgba(255,255,255,0.4)"/></svg></span>
+            <span class="key-label">Solid</span>
+          </div>
+        </div>
+        <div class="keycap style-key k-duo" data-style="duotone" onclick="pickStyle(this)">
+          <div class="keycap-face">
+            <span class="key-icon-wrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3l9 16H3L12 3z" fill="currentColor" opacity="0.35"/><path d="M12 3l9 16H3L12 3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
+            <span class="key-label">Duo</span>
+          </div>
+        </div>
+        <div class="keycap style-key k-sharp" data-style="sharp" onclick="pickStyle(this)">
+          <div class="keycap-face">
+            <span class="key-icon-wrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18"/><path d="M8 12h8M12 8v8"/></svg></span>
+            <span class="key-label">Sharp</span>
+          </div>
+        </div>
+        <div class="keycap style-key k-round" data-style="rounded" onclick="pickStyle(this)">
+          <div class="keycap-face">
+            <span class="key-icon-wrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="7"/><circle cx="12" cy="12" r="3.5"/></svg></span>
+            <span class="key-label">Round</span>
+          </div>
+        </div>
+        <div class="keycap style-key k-thin" data-style="thin" onclick="pickStyle(this)">
+          <div class="keycap-face">
+            <span class="key-icon-wrap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.75" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 4"/></svg></span>
+            <span class="key-label">Thin</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="knob-row">
+      <div>
+        <div class="section-label">Weight</div>
+        <div class="knob-wrap">
+          <div class="dial-plate" id="dialPlate">
+            <svg class="dial-arc-svg" id="dialArcSvg" viewBox="0 0 96 96"></svg>
+            <div class="knob-body" id="knobEl">
+              <div class="knob-pointer" id="knobPointer"></div>
+            </div>
+          </div>
+          <div class="knob-readout" id="knobReadout">1.5px</div>
+          <div class="knob-caption">stroke weight</div>
+        </div>
+      </div>
+      <div style="flex:1;">
+        <div class="section-label">Count</div>
+        <div class="qty-strip">
+          <div class="keycap qty" data-n="1" onclick="pickQty(this)"><div class="keycap-face">1</div></div>
+          <div class="keycap qty sel" data-n="4" onclick="pickQty(this)"><div class="keycap-face">4</div></div>
+          <div class="keycap qty" data-n="8" onclick="pickQty(this)"><div class="keycap-face">8</div></div>
+          <div class="keycap qty" data-n="12" onclick="pickQty(this)"><div class="keycap-face">12</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-section">
+      <div class="keycap cta" id="ctaKey" onclick="forge()">
+        <div class="keycap-face" id="ctaFace">
+          <span class="cta-label-main">⚡ Forge</span>
+          <span class="cta-label-sub">cmd + enter</span>
+        </div>
+      </div>
+      <!-- Physical receipt slot — purely decorative, receipt paper is position:fixed -->
+      <div class="receipt-slot-wrap">
+        <div class="receipt-slot">
+          <div class="slot-opening">
+            <div class="slot-rib"></div><div class="slot-rib"></div><div class="slot-rib"></div>
+          </div>
+          <div class="slot-label">OUTPUT</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ════ RIGHT COLUMN ════ -->
+  <div class="display-panel">
+    <div class="disp-topbar">
+      <div class="disp-title">Output Canvas</div>
+      <div class="disp-status">
+        <div class="status-led"></div>
+        <div class="status-text" id="statusTxt">Ready</div>
+      </div>
+    </div>
+    <div class="disp-toolbar">
+      <div class="count-label"><em id="countNum">—</em> icons in canvas</div>
+      <div class="toolbar-right">
+        <div class="bg-pills">
+          <div class="bg-pill bg-pill-dark active" onclick="setBg('dark',this)" title="Dark bg"></div>
+          <div class="bg-pill bg-pill-light" onclick="setBg('light',this)" title="Light bg"></div>
+          <div class="bg-pill bg-pill-color" onclick="setBg('color',this)" title="Gradient bg"></div>
+        </div>
+        <button class="duster-btn" id="dusterBtn" onclick="dustCanvas()" title="Clean canvas">
+          <span class="duster-icon" id="dusterIcon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <path d="M20 20H7L3 16l11-11 6 6-3.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M6 17l3-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M20 20H7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="duster-label">Clean Canvas</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="sweep-overlay" id="sweepOverlay">
+      <div class="sweep-arm" id="sweepArm">
+        <svg width="32" height="160" viewBox="0 0 32 160" fill="none">
+          <rect x="4" y="0" width="24" height="32" rx="4" fill="#E8E0D0" opacity="0.95"/>
+          <rect x="7" y="3" width="18" height="26" rx="3" fill="#D4CCBC"/>
+          <line x1="9" y1="29" x2="7" y2="50" stroke="#C8C0B0" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="12" y1="29" x2="11" y2="52" stroke="#C8C0B0" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="16" y1="29" x2="16" y2="54" stroke="#C8C0B0" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="20" y1="29" x2="21" y2="52" stroke="#C8C0B0" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="23" y1="29" x2="25" y2="50" stroke="#C8C0B0" stroke-width="1.5" stroke-linecap="round"/>
+          <rect x="14" y="54" width="4" height="106" rx="2" fill="#9A9488"/>
+          <rect x="15" y="54" width="2" height="106" rx="1" fill="rgba(255,255,255,0.2)"/>
+        </svg>
+      </div>
+      <div class="dust-field" id="dustField"></div>
+    </div>
+
+    <div class="icon-canvas" id="iconCanvas">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-ghost-grid">
+          <div class="ghost-cell"></div><div class="ghost-cell"></div><div class="ghost-cell"></div>
+          <div class="ghost-cell"></div><div class="ghost-cell"></div>
+        </div>
+        <div class="empty-heading">Awaiting Input</div>
+        <div class="empty-body">Describe an icon · select a style<br>hit Forge or press Cmd+Enter</div>
+      </div>
+    </div>
+
+    <div class="iconset-panel" id="iconSetPanel" style="display:none;">
+      <div class="iconset-left">
+        <div class="iconset-preview" id="iconSetPreview"></div>
+        <div class="iconset-meta">
+          <span class="iconset-count" id="iconSetCount">0 icons</span>
+          <span class="iconset-label">ready to export</span>
+        </div>
+      </div>
+      <div class="iconset-actions">
+        <button class="iconset-btn iconset-btn-svg" onclick="exportAll('svg')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          SVG Sheet
+        </button>
+        <button class="iconset-btn iconset-btn-zip" onclick="exportAll('zip')">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Individual SVGs
+        </button>
+      </div>
+    </div>
+
+    <div class="history-bar" id="historyBar">
+      <span class="history-label-sm">Recent //</span>
+    </div>
+  </div>
+
+</div><!-- /machine -->
+
+<!-- ═══ FIXED LAYER — receipt & modal, outside machine, never affect layout ═══ -->
+
+<div class="receipt-backdrop" id="receiptBackdrop" onclick="dismissReceipt()"></div>
+
+<div class="receipt-paper" id="receiptPaper">
+  <div class="receipt-inner" id="receiptInner">
+    <div class="receipt-tear receipt-tear-top"></div>
+    <div class="receipt-header">
+      <div class="receipt-logo">IconForge</div>
+      <div class="receipt-tagline">MK-1 SERIES</div>
+      <div class="receipt-divider">- - - - - - - - - - - - -</div>
+    </div>
+    <div class="receipt-body">
+      <div class="receipt-row"><span class="receipt-key">DATE</span><span class="receipt-val" id="rDate"></span></div>
+      <div class="receipt-row"><span class="receipt-key">JOB</span><span class="receipt-val" id="rJob">ICON SET</span></div>
+      <div class="receipt-row"><span class="receipt-key">STYLE</span><span class="receipt-val" id="rStyle">—</span></div>
+      <div class="receipt-row"><span class="receipt-key">WEIGHT</span><span class="receipt-val" id="rWeight">—</span></div>
+      <div class="receipt-divider">- - - - - - - - - - - - -</div>
+      <div class="receipt-icons" id="receiptIcons"></div>
+      <div class="receipt-divider">- - - - - - - - - - - - -</div>
+      <div class="receipt-row receipt-total">
+        <span class="receipt-key">TOTAL</span><span class="receipt-val" id="rTotal">0 ICONS</span>
+      </div>
+      <div class="receipt-divider">- - - - - - - - - - - - -</div>
+    </div>
+    <div class="receipt-ctas">
+      <button class="receipt-cta receipt-cta-primary" onclick="receiptOpenFolder()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Find icons in folder
+      </button>
+      <button class="receipt-cta receipt-cta-ghost" onclick="signAndClear()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        Sign &amp; clear
+      </button>
+    </div>
+    <div class="receipt-sig">
+      <div class="receipt-sig-line"></div>
+      <div class="receipt-sig-label">APPROVED</div>
+    </div>
+    <div class="receipt-barcode">
+      <div class="barcode-bars" id="barcodeBars"></div>
+      <div class="receipt-divider" style="margin-top:6px;">- - - - - - - - - - - - -</div>
+      <div class="receipt-footer">THANK YOU · ICONFORGE MK-1</div>
+    </div>
+    <div class="receipt-tear receipt-tear-bottom"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <div class="modal-top">
+      <div class="modal-bg"><div id="modalSvgWrap"></div></div>
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-meta" id="modalMeta"></div>
+    </div>
+    <div class="modal-code" id="modalCode"></div>
+    <div class="modal-actions">
+      <button class="modal-btn" onclick="closeModal()">Close</button>
+      <button class="modal-btn primary" onclick="copyModal()">Copy SVG</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+
+<script>
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let activeStyle = 'outline';
+let activeQty   = 4;
+let totalCount  = 0;
+let allIcons    = [];
+let modalSvg    = '';
+
+/* ══════════════════════════════════════════
+   FIX 1 + FIX 7: BUTTON PRESS SYSTEM
+   — translateY only on .keycap-face
+   — machine wrapper never moves
+   — no bouncing animation, just clean spring release
+══════════════════════════════════════════ */
+function pressRelease(keycapEl) {
+  const face = keycapEl.querySelector('.keycap-face');
+  if (!face) return;
+  // Remove any ongoing release animation
+  keycapEl.classList.remove('releasing');
+  // After mouseup / click, spring release
+  void keycapEl.offsetWidth;
+  keycapEl.classList.add('releasing');
+  keycapEl.addEventListener('animationend', () => keycapEl.classList.remove('releasing'), { once: true });
+}
+
+// Attach release to all keycaps
+document.querySelectorAll('.keycap').forEach(k => {
+  k.addEventListener('mouseup', () => pressRelease(k));
+  k.addEventListener('touchend', () => pressRelease(k));
+});
+
+/* ══════════════════════════════════════════
+   CONTROLS
+══════════════════════════════════════════ */
+function setChip(val) {
+  document.getElementById('conceptInput').value = val;
+  pressRelease(event.currentTarget);
+}
+
+function pickStyle(el) {
+  document.querySelectorAll('.style-key').forEach(k => k.classList.remove('sel'));
+  el.classList.add('sel');
+  activeStyle = el.dataset.style;
+  pressRelease(el);
+}
+
+function pickQty(el) {
+  document.querySelectorAll('.qty').forEach(k => k.classList.remove('sel'));
+  el.classList.add('sel');
+  activeQty = parseInt(el.dataset.n);
+  pressRelease(el);
+}
+
+/* ══════════════════════════════════════════
+   DIAL — arc labels + physical triangular pointer
+══════════════════════════════════════════ */
+const STEPS    = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0];
+let   stepIdx  = 2;
+let   strokeW  = STEPS[stepIdx];
+
+const knobEl    = document.getElementById('knobEl');
+const pointer   = document.getElementById('knobPointer');
+const arcSvg    = document.getElementById('dialArcSvg');
+const readoutEl = document.getElementById('knobReadout');
+
+const CX = 48, CY = 48, R = 44;
+const ARC_START = -220, ARC_END = 40, ARC_RANGE = ARC_END - ARC_START;
+
+function degToRad(d) { return d * Math.PI / 180; }
+function stepAngle(i) { return ARC_START + (i / (STEPS.length - 1)) * ARC_RANGE; }
+
+function describeArc(cx, cy, r, startDeg, endDeg) {
+  const s = degToRad(startDeg - 90), e = degToRad(endDeg - 90);
+  const x1 = cx + r * Math.cos(s), y1 = cy + r * Math.sin(s);
+  const x2 = cx + r * Math.cos(e), y2 = cy + r * Math.sin(e);
+  return `M ${x1} ${y1} A ${r} ${r} 0 1 1 ${x2} ${y2}`;
+}
+
+function buildArc() {
+  arcSvg.innerHTML = '';
+
+  // Dim background arc
+  const track = document.createElementNS('http://www.w3.org/2000/svg','path');
+  track.setAttribute('d', describeArc(CX, CY, R - 3, ARC_START, ARC_END));
+  track.setAttribute('fill', 'none');
+  track.setAttribute('stroke', 'rgba(0,0,0,0.1)');
+  track.setAttribute('stroke-width', '2');
+  track.setAttribute('stroke-linecap', 'round');
+  arcSvg.appendChild(track);
+
+  STEPS.forEach((val, i) => {
+    const angle  = stepAngle(i);
+    const rad    = degToRad(angle - 90);
+    const isHot  = i === stepIdx;
+    const isLit  = i < stepIdx;
+
+    // Tick
+    const outer = R - 4, inner = isHot ? R - 14 : R - 10;
+    const ox = CX + outer * Math.cos(rad), oy = CY + outer * Math.sin(rad);
+    const ix = CX + inner * Math.cos(rad), iy = CY + inner * Math.sin(rad);
+    const tick = document.createElementNS('http://www.w3.org/2000/svg','line');
+    tick.setAttribute('x1', ox); tick.setAttribute('y1', oy);
+    tick.setAttribute('x2', ix); tick.setAttribute('y2', iy);
+    tick.setAttribute('stroke', isHot ? '#1A1714' : isLit ? 'rgba(42,36,32,0.55)' : 'rgba(42,36,32,0.22)');
+    tick.setAttribute('stroke-width', isHot ? '2.5' : '1.5');
+    tick.setAttribute('stroke-linecap', 'round');
+    arcSvg.appendChild(tick);
+
+    // Value label
+    const lr = R - 27;
+    const lx = CX + lr * Math.cos(rad), ly = CY + lr * Math.sin(rad);
+    const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+    text.setAttribute('x', lx); text.setAttribute('y', ly);
+    text.setAttribute('text-anchor', 'middle');
+    text.setAttribute('dominant-baseline', 'central');
+    text.setAttribute('font-family', 'IBM Plex Mono, monospace');
+    text.setAttribute('font-size', isHot ? '7.5' : '6.2');
+    text.setAttribute('font-weight', isHot ? '600' : '400');
+    text.setAttribute('fill', isHot ? '#1A1714' : isLit ? 'rgba(42,36,32,0.6)' : 'rgba(42,36,32,0.3)');
+    text.textContent = val.toFixed(1);
+    arcSvg.appendChild(text);
+  });
+}
+
+function applyStep(idx, changed) {
+  stepIdx = Math.max(0, Math.min(STEPS.length - 1, idx));
+  strokeW = STEPS[stepIdx];
+  // Rotate the physical triangular pointer
+  pointer.style.transform = `rotate(${stepAngle(stepIdx)}deg)`;
+  readoutEl.textContent = strokeW.toFixed(1) + 'px';
+  buildArc();
+  if (changed) {
+    knobEl.classList.remove('flash');
+    void knobEl.offsetWidth;
+    knobEl.classList.add('flash');
+    knobEl.addEventListener('animationend', () => knobEl.classList.remove('flash'), { once: true });
+    if (navigator.vibrate) navigator.vibrate(10);
+  }
+}
+applyStep(stepIdx, false);
+
+let kDragging = false, kStartY = 0, kAccum = 0;
+knobEl.addEventListener('mousedown', e => { kDragging = true; kStartY = e.clientY; kAccum = 0; e.preventDefault(); });
+knobEl.addEventListener('wheel', e => { e.preventDefault(); applyStep(stepIdx + (e.deltaY > 0 ? -1 : 1), true); }, { passive: false });
+document.addEventListener('mousemove', e => {
+  if (!kDragging) return;
+  kAccum += kStartY - e.clientY; kStartY = e.clientY;
+  while (kAccum >= 28) { applyStep(stepIdx + 1, true); kAccum -= 28; }
+  while (kAccum <= -28) { applyStep(stepIdx - 1, true); kAccum += 28; }
+});
+
+
+/* ══════════════════════════════════════════
+   STYLE COLOUR PARAMS
+══════════════════════════════════════════ */
+const STYLE_PARAMS = {
+  dark: {
+    outline:  { stroke: '#F0E8D8', fill: 'none',                   strokeScale: 1.0,  rx: 2 },
+    solid:    { stroke: 'none',    fill: '#F0E8D8',                 strokeScale: 0,    rx: 2 },
+    duotone:  { stroke: '#F0E8D8', fill: 'rgba(240,232,216,0.18)', strokeScale: 1.0,  rx: 2 },
+    sharp:    { stroke: '#F0E8D8', fill: 'none',                   strokeScale: 1.0,  rx: 0 },
+    rounded:  { stroke: '#F0E8D8', fill: 'none',                   strokeScale: 1.0,  rx: 7 },
+    thin:     { stroke: '#F0E8D8', fill: 'none',                   strokeScale: 0.42, rx: 2 },
+  },
+  light: {
+    outline:  { stroke: '#1A1410', fill: 'none',                   strokeScale: 1.0,  rx: 2 },
+    solid:    { stroke: 'none',    fill: '#1A1410',                 strokeScale: 0,    rx: 2 },
+    duotone:  { stroke: '#1A1410', fill: 'rgba(26,20,16,0.14)',    strokeScale: 1.0,  rx: 2 },
+    sharp:    { stroke: '#1A1410', fill: 'none',                   strokeScale: 1.0,  rx: 0 },
+    rounded:  { stroke: '#1A1410', fill: 'none',                   strokeScale: 1.0,  rx: 7 },
+    thin:     { stroke: '#1A1410', fill: 'none',                   strokeScale: 0.42, rx: 2 },
+  }
+};
+
+let bgMode = 'dark';
+
+function applyStyleParams(rawSvg, style, strokeWeight) {
+  const theme = bgMode === 'light' ? 'light' : 'dark';
+  const p = STYLE_PARAMS[theme][style] || STYLE_PARAMS[theme].outline;
+  const sw = (strokeWeight * p.strokeScale).toFixed(2);
+  return rawSvg
+    .replace(/STROKE_COLOR/g,  p.stroke)
+    .replace(/FILL_COLOR/g,    p.fill)
+    .replace(/STROKE_WIDTH/g,  sw)
+    .replace(/CORNER_RADIUS/g, String(p.rx));
+}
+
+/* ══════════════════════════════════════════
+   AI FORGE ENGINE
+══════════════════════════════════════════ */
+const VARIANT_NAMES = ['base', '+circle', '+frame', 'bold', '+badge', '+dot', 'mini', '+square'];
+
+const STYLE_INSTRUCTIONS = {
+  outline:  'Strokes only, no fills. stroke="STROKE_COLOR" stroke-width="STROKE_WIDTH" fill="none" on all elements.',
+  solid:    'Filled shapes only, no strokes. fill="FILL_COLOR" stroke="none" stroke-width="0". Bold chunky shapes.',
+  duotone:  'Main shapes: stroke="STROKE_COLOR" stroke-width="STROKE_WIDTH". Secondary/background shapes: fill="FILL_COLOR" (rgba at low opacity). Two-tone layered look.',
+  sharp:    'Strokes only, ALL corners sharp, rx="0" ry="0" everywhere. No rounded corners at all. stroke="STROKE_COLOR" stroke-width="STROKE_WIDTH" fill="none".',
+  rounded:  'Strokes only, everything heavily rounded, rx="CORNER_RADIUS" (use 6-8) on all rect elements. stroke="STROKE_COLOR" stroke-width="STROKE_WIDTH" fill="none".',
+  thin:     'Ultra-thin strokes. stroke="STROKE_COLOR" stroke-width="STROKE_WIDTH" (will be very thin ~0.6). fill="none". Elegant lightweight lines.',
+};
+
+const VARIANT_INSTRUCTIONS = {
+  'base':    'Clean standalone icon, simple and centered.',
+  '+circle': 'Same icon plus a thin enclosing circle: <circle cx="12" cy="12" r="11" stroke="STROKE_COLOR" stroke-width="STROKE_WIDTH" fill="none" opacity="0.35"/>',
+  '+frame':  'Same icon scaled down inside a square frame: wrap icon paths in <g transform="translate(5,5) scale(0.58)"> and add <rect x="2" y="2" width="20" height="20" rx="CORNER_RADIUS" stroke="STROKE_COLOR" stroke-width="STROKE_WIDTH" fill="none"/>',
+  'bold':    'Same icon concept but all stroke-widths increased by 1.8x. Heavier, stronger weight.',
+  '+badge':  'Same icon plus a notification badge circle at top-right: <circle cx="18" cy="6" r="4" fill="STROKE_COLOR"/>',
+  '+dot':    'Same icon plus a small solid dot at top-right: <circle cx="19" cy="5" r="3" fill="STROKE_COLOR"/>',
+  'mini':    'Same icon scaled to 58% and centered: wrap all paths in <g transform="translate(5,5) scale(0.58)">',
+  '+square': 'Same icon plus a thin enclosing square: <rect x="1" y="1" width="22" height="22" rx="CORNER_RADIUS" stroke="STROKE_COLOR" stroke-width="STROKE_WIDTH" fill="none" opacity="0.35"/>',
+};
+
+async function forge() {
+  const concept = document.getElementById('conceptInput').value.trim();
+  if (!concept) { setStatus('NO INPUT'); setTimeout(() => setStatus('Ready'), 1500); return; }
+
+  const cta  = document.getElementById('ctaKey');
+  const face = document.getElementById('ctaFace');
+  cta.classList.add('loading');
+  face.innerHTML = `<div class="loading-dots"><span></span><span></span><span></span></div>`;
+  setStatus('Forging...');
+
+  const variants    = VARIANT_NAMES.slice(0, activeQty);
+  const styleInstr  = STYLE_INSTRUCTIONS[activeStyle] || STYLE_INSTRUCTIONS.outline;
+  const variantList = variants.map((v, i) => `${i+1}. "${v}" — ${VARIANT_INSTRUCTIONS[v]}`).join('\n');
+
+  const prompt = `You are an SVG icon designer. Design the icon: "${concept}"
+
+Style: ${activeStyle.toUpperCase()}
+Rule: ${styleInstr}
+Stroke weight to use: ${strokeW} (token: STROKE_WIDTH)
+
+Generate exactly ${variants.length} variants:
+${variantList}
+
+CRITICAL RULES:
+- viewBox is 0 0 24 24, icons must be centered and balanced
+- Use ONLY these tokens (replaced programmatically): STROKE_COLOR, FILL_COLOR, STROKE_WIDTH, CORNER_RADIUS
+- Add stroke-linecap="round" stroke-linejoin="round" to all stroked paths
+- Return ONLY a raw JSON array of ${variants.length} strings
+- Each string = inner SVG element content only (NO <svg> wrapper)
+- No markdown fences, no explanation, just the JSON array`;
+
+  try {
+    const response = await fetch('/api/forge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 2000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(errData.error?.message || `HTTP ${response.status}`);
+    }
+
+    const data    = await response.json();
+    const rawText = (data.content?.[0]?.text || '').trim();
+
+    // Parse the JSON array — handle any markdown fences
+    let svgParts;
+    try {
+      const cleaned = rawText.replace(/^```[a-z]*\n?/m, '').replace(/```$/m, '').trim();
+      svgParts = JSON.parse(cleaned);
+      if (!Array.isArray(svgParts)) throw new Error('not array');
+    } catch {
+      const m = rawText.match(/\[[\s\S]*\]/);
+      if (!m) throw new Error('Could not parse icon data from response');
+      svgParts = JSON.parse(m[0]);
+    }
+
+    // Build icon objects
+    const icons = variants.map((variant, i) => {
+      const raw    = svgParts[i] || svgParts[0] || `<circle cx="12" cy="12" r="8" stroke="STROKE_COLOR" stroke-width="STROKE_WIDTH" fill="none"/>`;
+      const styled = applyStyleParams(raw, activeStyle, strokeW);
+      return {
+        concept, variant, style: activeStyle, sw: strokeW,
+        svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">${styled}</svg>`
+      };
+    });
+
+    cta.classList.remove('loading');
+    face.innerHTML = `<span class="cta-label-main">⚡ Forge</span><span class="cta-label-sub">cmd + enter</span>`;
+    pressRelease(cta);
+
+    renderIcons(icons);
+    allIcons = allIcons.concat(icons);
+    totalCount += icons.length;
+    document.getElementById('countNum').textContent = totalCount;
+    setStatus('Ready');
+    addHistory(concept);
+    updateIconSetPanel();
+
+  } catch (err) {
+    console.error('Forge error:', err);
+    cta.classList.remove('loading');
+    face.innerHTML = `<span class="cta-label-main">⚡ Forge</span><span class="cta-label-sub">cmd + enter</span>`;
+    setStatus('ERROR');
+    showToast('⚠ ' + (err.message || 'API error'));
+    setTimeout(() => setStatus('Ready'), 3000);
+  }
+}
+
+
+/* ══════════════════════════════════════════
+   RECEIPT — feed, pop, CTAs
+══════════════════════════════════════════ */
+let lastExportedSvgs = [];
+
+function showReceipt(concept, icons) {
+  const paper    = document.getElementById('receiptPaper');
+  const backdrop = document.getElementById('receiptBackdrop');
+
+  // Position paper under the slot opening
+  const slot = document.querySelector('.slot-opening');
+  if (slot) {
+    const r = slot.getBoundingClientRect();
+    paper.style.left  = r.left + 'px';
+    paper.style.top   = r.bottom + 'px';
+    paper.style.width = Math.max(r.width, 240) + 'px';
+  }
+
+  // Reset
+  paper.classList.remove('feeding','popped','dismissed');
+  void paper.offsetWidth;
+
+  // Fill receipt data
+  const now = new Date();
+  document.getElementById('rDate').textContent =
+    now.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}).toUpperCase() +
+    ' · ' + now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  document.getElementById('rJob').textContent = concept.toUpperCase();
+  document.getElementById('rStyle').textContent = activeStyle.toUpperCase();
+  document.getElementById('rWeight').textContent = strokeW.toFixed(1) + 'PX';
+  document.getElementById('rTotal').textContent = icons.length + ' ICON' + (icons.length !== 1 ? 'S' : '');
+
+  // Render mini icon thumbs on receipt (dark stroke for paper)
+  const thumbsEl = document.getElementById('receiptIcons');
+  thumbsEl.innerHTML = '';
+  const showCount = Math.min(10, icons.length);
+  icons.slice(0, showCount).forEach(ic => {
+    const thumb = document.createElement('div');
+    thumb.className = 'receipt-icon-thumb';
+    // Make dark version for receipt paper
+    const darkSvg = ic.svg
+      .replace(/stroke="#F0E8D8"/g, 'stroke="#2A2420"')
+      .replace(/fill="#F0E8D8"/g, 'fill="#2A2420"')
+      .replace(/fill="rgba\(240,232,216[^"]*\)"/g, 'fill="rgba(42,36,32,0.12)"');
+    thumb.innerHTML = darkSvg;
+    thumb.querySelector('svg').style.cssText = 'width:13px;height:13px;';
+    thumbsEl.appendChild(thumb);
+  });
+  if (icons.length > showCount) {
+    const more = document.createElement('div');
+    more.className = 'receipt-icon-more';
+    more.textContent = '+' + (icons.length - showCount);
+    thumbsEl.appendChild(more);
+  }
+
+  // Generate barcode
+  buildBarcode(concept + icons.length);
+
+  // Store for download CTA
+  lastExportedSvgs = icons;
+
+  // PHASE 1: Paper feeds out of slot
+  paper.classList.add('feeding');
+
+  // PHASE 2: After feed completes, pop up as a card + show backdrop
+  setTimeout(() => {
+    paper.classList.remove('feeding');
+    paper.classList.add('popped');
+    backdrop.classList.add('active');
+  }, 900);
+}
+
+function buildBarcode(seed) {
+  const barsEl = document.getElementById('barcodeBars');
+  barsEl.innerHTML = '';
+  // Deterministic pseudo-barcode from seed string
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) hash = (hash * 31 + seed.charCodeAt(i)) | 0;
+
+  const COUNT = 28;
+  for (let i = 0; i < COUNT; i++) {
+    const bar = document.createElement('div');
+    bar.className = 'barcode-bar';
+    // Vary width and height from seed
+    const w  = ((Math.abs(hash ^ (i * 2654435761)) % 3) + 1);
+    const h  = 12 + ((Math.abs(hash ^ (i * 1234567891)) % 12));
+    bar.style.cssText = `width:${w}px; height:${h}px;`;
+    barsEl.appendChild(bar);
+    hash = (hash * 31 + i) | 0;
+  }
+}
+
+function receiptOpenFolder() {
+  // Download already triggered — just dismiss receipt
+  dismissReceipt();
+  showToast('Icons saved ✓');
+}
+
+function signAndClear() {
+  // Animate signing: brief pause then dismiss + dust canvas
+  dismissReceipt();
+  setTimeout(() => dustCanvas(), 250);
+}
+
+function dismissReceipt() {
+  const paper    = document.getElementById('receiptPaper');
+  const backdrop = document.getElementById('receiptBackdrop');
+  backdrop.classList.remove('active');
+  paper.classList.remove('popped');
+  paper.classList.add('dismissed');
+  setTimeout(() => {
+    paper.classList.remove('dismissed', 'feeding');
+  }, 280);
+}
+
+/* ══════════════════════════════════════════
+   RENDER
+══════════════════════════════════════════ */
+function renderIcons(icons) {
+  const canvas = document.getElementById('iconCanvas');
+  const empty  = document.getElementById('emptyState');
+  if (empty) empty.remove();
+
+  let grid = document.getElementById('iconsGrid');
+  if (!grid) {
+    grid = document.createElement('div');
+    grid.id = 'iconsGrid';
+    grid.className = 'icons-grid';
+    canvas.appendChild(grid);
+  }
+
+  icons.forEach((icon, i) => {
+    const tile = document.createElement('div');
+    tile.className = 'icon-tile';
+    tile.style.animationDelay = (i * 50) + 'ms';
+
+    const varLabel = icon.variant.replace('+','').replace('base','base');
+
+    tile.innerHTML = `
+      <span class="tile-style-tag tag-${icon.style}">${varLabel}</span>
+      ${icon.svg}
+      <span class="tile-name">${icon.concept}</span>
+      <div class="tile-copy-bar" onclick="copyTile(event, this, tile)">
+        <span>↗ Copy SVG</span>
+      </div>
+    `;
+
+    // FIX 5: Copy bar is intuitive — slides up from bottom, stores svg on tile
+    tile.dataset.svg = icon.svg;
+    tile.querySelector('.tile-copy-bar').addEventListener('click', (e) => {
+      e.stopPropagation();
+      copyToClipboard(icon.svg, tile);
+    });
+    tile.addEventListener('click', () => openModal(icon));
+
+    grid.appendChild(tile);
+  });
+}
+
+/* ══════════════════════════════════════════
+   COPY SYSTEM — FIX 5
+══════════════════════════════════════════ */
+function copyToClipboard(svgStr, tileEl) {
+  // Try modern clipboard API first
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(svgStr).then(() => flashCopied(tileEl));
+  } else {
+    // Fallback for file:// context
+    const ta = document.createElement('textarea');
+    ta.value = svgStr;
+    ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0;';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    try { document.execCommand('copy'); flashCopied(tileEl); } catch(e) {}
+    document.body.removeChild(ta);
+  }
+}
+
+function flashCopied(tileEl) {
+  if (tileEl) {
+    tileEl.classList.add('copied');
+    setTimeout(() => tileEl.classList.remove('copied'), 900);
+  }
+  showToast('SVG Copied');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+/* ══════════════════════════════════════════
+   BG TOGGLE
+══════════════════════════════════════════ */
+function setBg(mode, el) {
+  document.querySelectorAll('.bg-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  bgMode = mode;
+  const canvas = document.getElementById('iconCanvas');
+  if (mode === 'light') canvas.style.background = '#F2EDE5';
+  else if (mode === 'color') canvas.style.background = 'linear-gradient(135deg, #0d1b3e 0%, #0d2210 100%)';
+  else canvas.style.background = '';
+}
+
+/* ══════════════════════════════════════════
+   EXPORT / CLEAR
+══════════════════════════════════════════ */
+/* ══════════════════════════════════════════
+   ICON SET PANEL — shows when 2+ icons exist
+══════════════════════════════════════════ */
+function updateIconSetPanel() {
+  const panel   = document.getElementById('iconSetPanel');
+  const preview = document.getElementById('iconSetPreview');
+  const countEl = document.getElementById('iconSetCount');
+
+  if (allIcons.length < 2) {
+    panel.style.display = 'none';
+    return;
+  }
+
+  panel.style.display = 'flex';
+  countEl.textContent = allIcons.length + ' icon' + (allIcons.length !== 1 ? 's' : '');
+
+  // Show up to 5 mini thumbnails, then +N overflow
+  preview.innerHTML = '';
+  const show = Math.min(5, allIcons.length);
+  for (let i = 0; i < show; i++) {
+    const thumb = document.createElement('div');
+    thumb.className = 'iconset-thumb';
+    thumb.innerHTML = allIcons[i].svg;
+    thumb.querySelector('svg').style.cssText = 'width:14px;height:14px;';
+    preview.appendChild(thumb);
+  }
+  if (allIcons.length > 5) {
+    const overflow = document.createElement('div');
+    overflow.className = 'iconset-thumb-overflow';
+    overflow.textContent = '+' + (allIcons.length - 5);
+    preview.appendChild(overflow);
+  }
+}
+
+/* ══════════════════════════════════════════
+   EXPORT — SVG sheet or individual files
+══════════════════════════════════════════ */
+function exportAll(mode) {
+  if (!allIcons.length) { showToast('Nothing to export'); return; }
+
+  if (mode === 'zip' || mode === undefined) {
+    // Download individual SVG files one by one with staggered delay
+    allIcons.forEach((ic, i) => {
+      setTimeout(() => {
+        const name = (ic.concept + '-' + ic.style + '-' + ic.variant).replace(/[^a-z0-9]/gi, '-').toLowerCase();
+        const blob = new Blob([ic.svg], { type: 'image/svg+xml' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name + '.svg';
+        a.click();
+        URL.revokeObjectURL(a.href);
+      }, i * 120);
+    });
+    showToast(allIcons.length + ' SVGs downloading');
+    return;
+  }
+
+  // SVG sheet — all icons on one artboard row
+  const PAD = 4, SIZE = 24, CELL = SIZE + PAD * 2;
+  const cols = Math.ceil(Math.sqrt(allIcons.length));
+  const rows = Math.ceil(allIcons.length / cols);
+  const W    = cols * CELL, H = rows * CELL;
+
+  const innerIcons = allIcons.map((ic, i) => {
+    const col = i % cols, row = Math.floor(i / cols);
+    const inner = ic.svg.replace(/<svg[^>]*>|<\/svg>/g, '');
+    return `<g transform="translate(${col * CELL + PAD},${row * CELL + PAD})">${inner}</g>`;
+  }).join('\n  ');
+
+  const sheet = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+  <!-- IconForge Export — ${allIcons.length} icons -->
+  ${innerIcons}
+</svg>`;
+
+  const blob = new Blob([sheet], { type: 'image/svg+xml' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'iconforge-set.svg';
+  a.click();
+  URL.revokeObjectURL(a.href);
+
+  // Trigger receipt — only on SVG sheet export
+  const concept = allIcons[allIcons.length - 1]?.concept || 'icon set';
+  setTimeout(() => showReceipt(concept, allIcons), 150);
+}
+
+/* ══════════════════════════════════════════
+   DUSTER — sweep animation + clear canvas
+══════════════════════════════════════════ */
+function dustCanvas() {
+  if (totalCount === 0) { showToast('Canvas already clean'); return; }
+
+  const btn      = document.getElementById('dusterBtn');
+  const overlay  = document.getElementById('sweepOverlay');
+  const dustField = document.getElementById('dustField');
+  const arm      = document.getElementById('sweepArm');
+
+  // Shake the button icon
+  btn.classList.add('dusting');
+  btn.addEventListener('animationend', () => btn.classList.remove('dusting'), { once: true });
+
+  // Show sweep overlay
+  overlay.classList.add('active');
+
+  // Spawn dust particles
+  dustField.innerHTML = '';
+  const canvas = document.getElementById('iconCanvas');
+  const cw = canvas.offsetWidth, ch = canvas.offsetHeight;
+
+  for (let i = 0; i < 28; i++) {
+    setTimeout(() => {
+      const p = document.createElement('div');
+      p.className = 'dust-particle';
+      const size = 3 + Math.random() * 6;
+      const x    = Math.random() * cw;
+      const y    = Math.random() * ch * 0.7;
+      const dx   = (Math.random() - 0.5) * 60 + 'px';
+      const dy   = -(20 + Math.random() * 60) + 'px';
+      const dur  = 0.6 + Math.random() * 0.8;
+      p.style.cssText = `
+        width:${size}px; height:${size}px;
+        left:${x}px; top:${y}px;
+        --dx:${dx}; --dy:${dy};
+        animation-duration:${dur}s;
+        animation-delay:${Math.random() * 0.3}s;
+      `;
+      dustField.appendChild(p);
+    }, i * 18);
+  }
+
+  // Clear the canvas midway through the sweep
+  setTimeout(() => {
+    allIcons  = [];
+    totalCount = 0;
+    document.getElementById('countNum').textContent = '—';
+    document.getElementById('iconCanvas').style.background = '';
+
+    document.getElementById('iconCanvas').innerHTML = `
+      <div class="empty-state" id="emptyState">
+        <div class="empty-ghost-grid">
+          <div class="ghost-cell"></div><div class="ghost-cell"></div><div class="ghost-cell"></div>
+          <div class="ghost-cell"></div><div class="ghost-cell"></div>
+        </div>
+        <div class="empty-heading">Awaiting Input</div>
+        <div class="empty-body">Describe an icon · select a style<br>hit Forge or press Cmd+Enter</div>
+      </div>`;
+
+    document.getElementById('historyBar').innerHTML = '<span class="history-label-sm">Recent //</span>';
+    document.querySelectorAll('.bg-pill').forEach(p => p.classList.remove('active'));
+    document.querySelector('.bg-pill-dark').classList.add('active');
+    updateIconSetPanel();
+  }, 420);
+
+  // Hide overlay after animation
+  setTimeout(() => {
+    overlay.classList.remove('active');
+    dustField.innerHTML = '';
+  }, 900);
+}
+
+/* ══════════════════════════════════════════
+   MODAL
+══════════════════════════════════════════ */
+function openModal(icon) {
+  modalSvg = icon.svg;
+  document.getElementById('modalTitle').textContent = icon.concept;
+  document.getElementById('modalMeta').textContent = `${icon.style} · ${icon.variant} · ${icon.sw.toFixed(1)}px stroke`;
+  const wrap = document.getElementById('modalSvgWrap');
+  wrap.innerHTML = icon.svg;
+  wrap.querySelector('svg').style.cssText = 'width:56px;height:56px;';
+  document.getElementById('modalCode').textContent = icon.svg;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+function copyModal()  { copyToClipboard(modalSvg, null); closeModal(); }
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+
+/* ══════════════════════════════════════════
+   HISTORY
+══════════════════════════════════════════ */
+function addHistory(concept) {
+  const bar = document.getElementById('historyBar');
+  const chip = document.createElement('div');
+  chip.className = 'history-chip';
+  chip.textContent = concept;
+  chip.onclick = () => { document.getElementById('conceptInput').value = concept; };
+  bar.appendChild(chip);
+}
+
+/* ══════════════════════════════════════════
+   STATUS
+══════════════════════════════════════════ */
+function setStatus(txt) { document.getElementById('statusTxt').textContent = txt; }
+
+/* ══════════════════════════════════════════
+   KEYBOARD
+══════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') forge();
+  if (e.key === 'Escape') closeModal();
+});
+</script>
+</body>
